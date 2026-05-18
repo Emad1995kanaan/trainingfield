@@ -124,7 +124,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   const addStudent = async (s: Omit<Student, 'id'>) => {
     if (!db) { setStudents(prev => [...prev, { ...s, id: crypto.randomUUID() }]); return; }
-    try { await setDoc(doc(db, 'students', s.universityId || crypto.randomUUID()), s); } catch (e) { handleFirestoreError(e, OperationType.CREATE, 'students'); }
+    try { 
+      await setDoc(doc(db, 'students', s.universityId || crypto.randomUUID()), s); 
+    } catch (e) { 
+      handleFirestoreError(e, OperationType.CREATE, 'students');
+      throw e;
+    }
   };
   const updateStudent = async (id: string, s: Partial<Student>) => {
     if (!db) { setStudents(prev => prev.map(old => old.id === id ? { ...old, ...s } : old)); return; }

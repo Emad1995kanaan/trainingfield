@@ -60,26 +60,48 @@ export default function Students() {
         const majorMap = new Map<string, string>();
         majors.forEach(m => majorMap.set(m.name.trim(), m.id));
 
-        for (const row of (data as any[])) {
-          const majorName = String(row['التخصص'] || '').trim() || 'عام';
-          
-          let finalMajorId = majorMap.get(majorName);
-          if (!finalMajorId) {
-            finalMajorId = await addMajor({ name: majorName });
-            majorMap.set(majorName, finalMajorId);
-          }
+        let successCount = 0;
+        let failCount = 0;
 
-          await addStudent({
-            name: row['الاسم'] || '',
-            universityId: String(row['الرقم الجامعي'] || ''),
-            nationalId: String(row['رقم الهوية'] || ''),
-            majorId: finalMajorId,
-            mobile: String(row['رقم الجوال'] || ''),
-            course: String(row['المساق'] || 'تدريب ميداني'),
-            requiredHours: Number(row['عدد الساعات المطلوبة']) || 100,
-            status: 'لم يبدأ',
-          });
+        for (const row of (data as any[])) {
+          try {
+            const name = String(row['الاسم'] || '').trim();
+            if (!name) continue; // Skip empty rows
+
+            const majorName = String(row['التخصص'] || '').trim() || 'عام';
+            
+            let finalMajorId = majorMap.get(majorName);
+            if (!finalMajorId) {
+              try {
+                finalMajorId = await addMajor({ name: majorName });
+                majorMap.set(majorName, finalMajorId);
+              } catch (err) {
+                console.error(`Failed to add major: ${majorName}`, err);
+                continue; // Can't add student without major
+              }
+            }
+
+            const universityId = String(row['الرقم الجامعي'] || '').trim();
+            const cleanUniversityId = universityId.replace(/[^a-zA-Z0-9_\-]/g, '');
+
+            await addStudent({
+              name,
+              universityId: universityId, // Keep original for data
+              nationalId: String(row['رقم الهوية'] || '').trim(),
+              majorId: finalMajorId,
+              mobile: String(row['رقم الجوال'] || '').trim(),
+              course: String(row['المساق'] || '').trim() || 'تدريب ميداني',
+              requiredHours: Number(row['عدد الساعات المطلوبة']) || 100,
+              status: 'لم يبدأ',
+            });
+            successCount++;
+          } catch (err) {
+            console.error('Failed to import student row:', row, err);
+            failCount++;
+          }
         }
+        
+        alert(`تم استيراد ${successCount} طلاب بنجاح ${failCount > 0 ? `وفشل ${failCount}` : ''}`);
       };
 
       processStudents();
