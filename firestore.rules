@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMajor(data) {
+      return data.keys().hasAll(['name']) 
+        && data.name is string && data.name.size() <= 100;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['name']) 
+        && data.name is string && data.name.size() <= 100
+        && (!('category' in data) || (data.category is string && data.category.size() <= 50))
+        && (!('suitableMajors' in data) || (data.suitableMajors is list && (data.suitableMajors.size() == 0 || (data.suitableMajors.size() <= 50 && data.suitableMajors[0] is string))))
+        && (!('supervisor' in data) || (data.supervisor is string && data.supervisor.size() <= 100))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 20))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 100))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 200))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['name', 'universityId', 'status'])
+        && data.name is string && data.name.size() <= 100
+        && data.universityId is string && data.universityId.size() <= 50
+        && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 50))
+        && (!('majorId' in data) || (data.majorId is string && data.majorId.size() <= 128))
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 20))
+        && (!('requiredHours' in data) || (data.requiredHours is number))
+        && data.status is string && data.status in ['لم يبدأ', 'جاري', 'منتهي'];
+    }
+
+    function isValidTraining(data) {
+      return data.keys().hasAll(['studentId', 'companyId', 'hours'])
+        && data.studentId is string && data.studentId.size() <= 128
+        && data.companyId is string && data.companyId.size() <= 128
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 50))
+        && data.hours is number
+        && (!('isStudentChoice' in data) || (data.isStudentChoice is bool))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    function isValidVisit(data) {
+      return data.keys().hasAll(['date', 'companyId', 'studentId'])
+        && data.date is string && data.date.size() <= 50
+        && data.companyId is string && data.companyId.size() <= 128
+        && data.studentId is string && data.studentId.size() <= 128
+        && (!('performance' in data) || (data.performance is string && data.performance.size() <= 50))
+        && (!('commitment' in data) || (data.commitment is string && data.commitment.size() <= 50))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 500));
+    }
+
+    function isValidEvaluation(data) {
+      return data.keys().hasAll(['studentId', 'total'])
+        && data.studentId is string && data.studentId.size() <= 128
+        && (!('affairsMark' in data) || (data.affairsMark is number))
+        && (!('supervisorMark' in data) || (data.supervisorMark is number))
+        && (!('companyMark' in data) || (data.companyMark is number))
+        && data.total is number;
+    }
+
+    match /majors/{majorId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(majorId) && isValidMajor(incoming());
+      allow update: if isSignedIn() && isValidId(majorId) && isValidMajor(incoming());
+      allow delete: if isSignedIn() && isValidId(majorId);
+    }
+    
+    match /companies/{companyId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(companyId) && isValidCompany(incoming());
+      allow update: if isSignedIn() && isValidId(companyId) && isValidCompany(incoming());
+      allow delete: if isSignedIn() && isValidId(companyId);
+    }
+    
+    match /students/{studentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(studentId) && isValidStudent(incoming());
+      allow update: if isSignedIn() && isValidId(studentId) && isValidStudent(incoming());
+      allow delete: if isSignedIn() && isValidId(studentId);
+    }
+
+    match /trainings/{trainingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(trainingId) && isValidTraining(incoming());
+      allow update: if isSignedIn() && isValidId(trainingId) && isValidTraining(incoming());
+      allow delete: if isSignedIn() && isValidId(trainingId);
+    }
+
+    match /visits/{visitId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(visitId) && isValidVisit(incoming());
+      allow update: if isSignedIn() && isValidId(visitId) && isValidVisit(incoming());
+      allow delete: if isSignedIn() && isValidId(visitId);
+    }
+
+    match /evaluations/{evaluationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(evaluationId) && isValidEvaluation(incoming());
+      allow update: if isSignedIn() && isValidId(evaluationId) && isValidEvaluation(incoming());
+      allow delete: if isSignedIn() && isValidId(evaluationId);
+    }
+  }
+}

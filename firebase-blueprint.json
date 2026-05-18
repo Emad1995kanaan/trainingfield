@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "major": {
+      "title": "Major",
+      "description": "A university major",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "company": {
+      "title": "Company",
+      "description": "A company for training",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "suitableMajors": { "type": "array", "items": { "type": "string" } },
+        "supervisor": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "student": {
+      "title": "Student",
+      "description": "A student in the system",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "universityId": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "majorId": { "type": "string" },
+        "mobile": { "type": "string" },
+        "requiredHours": { "type": "number" },
+        "status": { "type": "string", "enum": ["لم يبدأ", "جاري", "منتهي"] }
+      },
+      "required": ["name", "universityId", "status"]
+    },
+    "training": {
+      "title": "Training",
+      "description": "A training record linking student and company",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "companyId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "hours": { "type": "number" },
+        "isStudentChoice": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "required": ["studentId", "companyId", "hours"]
+    },
+    "visit": {
+      "title": "Visit",
+      "description": "A field visit record",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "companyId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "performance": { "type": "string" },
+        "commitment": { "type": "string" },
+        "notes": { "type": "string" },
+        "attachmentUrl": { "type": "string" }
+      },
+      "required": ["date", "companyId", "studentId"]
+    },
+    "evaluation": {
+      "title": "Evaluation",
+      "description": "Student final evaluation",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "affairsMark": { "type": "number" },
+        "supervisorMark": { "type": "number" },
+        "companyMark": { "type": "number" },
+        "total": { "type": "number" }
+      },
+      "required": ["studentId", "total"]
+    }
+  },
+  "firestore": {
+    "majors": {
+      "schema": { "$ref": "#/entities/major" },
+      "description": "List of majors"
+    },
+    "companies": {
+      "schema": { "$ref": "#/entities/company" },
+      "description": "List of companies"
+    },
+    "students": {
+      "schema": { "$ref": "#/entities/student" },
+      "description": "List of students"
+    },
+    "trainings": {
+      "schema": { "$ref": "#/entities/training" },
+      "description": "List of trainings"
+    },
+    "visits": {
+      "schema": { "$ref": "#/entities/visit" },
+      "description": "List of field visits"
+    },
+    "evaluations": {
+      "schema": { "$ref": "#/entities/evaluation" },
+      "description": "List of evaluations"
+    }
+  }
+}
